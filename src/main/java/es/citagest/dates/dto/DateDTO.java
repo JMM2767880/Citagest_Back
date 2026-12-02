@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
+import es.citagest.user.entity.ServiceType;
 
 public class DateDTO {
     private Long id;
@@ -29,6 +30,8 @@ public class DateDTO {
 
     @Size(max = 10)
     String dateCode;
+
+    private ServiceType serviceType;
 
     public DateDTO() {}
 
@@ -105,6 +108,14 @@ public class DateDTO {
 
     public void setDateCode(String dateCode) {
         this.dateCode = dateCode;
+    }
+
+    public ServiceType getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(ServiceType serviceType) {
+        this.serviceType = serviceType;
     }
 
     @Override

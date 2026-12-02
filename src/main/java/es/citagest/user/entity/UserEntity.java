@@ -78,6 +78,13 @@ public class UserEntity {
     )
     private DeskEntity deskEntity;
 
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = "service_type",
+            length = 20
+    )
+    private ServiceType serviceType;
+
     public UserEntity(){}
 
     public UserEntity(String name, String lastname, String username, DepartmentEntity departmentEntity, DeskEntity deskEntity) {
@@ -134,6 +141,14 @@ public class UserEntity {
 
     public void setDeskEntity(DeskEntity deskEntity) {
         this.deskEntity = deskEntity;
+    }
+
+    public ServiceType getServiceType() {
+        return serviceType;
+    }
+
+    public void setServiceType(ServiceType serviceType) {
+        this.serviceType = serviceType;
     }
 
     @Override

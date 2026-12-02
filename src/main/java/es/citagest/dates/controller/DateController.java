@@ -15,6 +15,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import es.citagest.user.entity.ServiceType;
+import org.springframework.web.server.ResponseStatusException;
+
 @RestController
 @RequestMapping("/dates")
 public class DateController {
@@ -96,25 +99,57 @@ public class DateController {
     }
 
     @GetMapping("/available/{departmentId}")
-    public ResponseEntity<List<DateDTO>> getAvailableDatesByDepartment(@PathVariable Long departmentId) {
-        List<DateDTO> dates = dateService.getAvailableDatesByDepartment(departmentId).stream()
-                .limit(10)
-                .toList();
-        return ResponseEntity.ok(dates);
+    public ResponseEntity<List<DateDTO>> getAvailableDatesByDepartment(
+            @PathVariable Long departmentId,
+            @RequestParam(name = "serviceType", required = false)
+            ServiceType serviceType
+    ) {
+        return ResponseEntity.ok(
+                dateService.getAvailableDatesByDepartment(
+                        departmentId,
+                        serviceType
+                )
+        );
     }
 
     @GetMapping("/available/{departmentId}/{dateTime}")
-    public ResponseEntity<List<DateDTO>> findByDepartmentIdAndDateTime(@PathVariable Long departmentId, @PathVariable LocalDateTime dateTime) {
-        List<DateDTO> dates = dateService.findByDepartmentIdAndDateTime(dateTime, departmentId).stream()
-                .limit(10)
-                .toList();
-        return ResponseEntity.ok(dates);
+    public ResponseEntity<List<DateDTO>> findByDepartmentIdAndDateTime(
+            @PathVariable Long departmentId,
+            @PathVariable LocalDateTime dateTime,
+            @RequestParam(name = "serviceType", required = false)
+            ServiceType serviceType
+    ) {
+        return ResponseEntity.ok(
+                dateService.findByDepartmentIdAndDateTime(
+                        dateTime,
+                        departmentId,
+                        serviceType
+                )
+        );
     }
 
     @PutMapping
-    public ResponseEntity<DateDTO> setClientDate(@RequestBody DateDTO date) {
-        DateDTO dateModify = dateService.setClientDate(date.getDateTime(), date.getUser().getDepartment().getId(), date.getNameClient());
-        return ResponseEntity.ok(dateModify);
+    public ResponseEntity<DateDTO> setClientDate(
+            @RequestBody DateDTO date
+    ) {
+        if (date == null
+                || date.getUser() == null
+                || date.getUser().getDepartment() == null
+                || date.getUser().getDepartment().getId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El departamento es obligatorio"
+            );
+        }
+
+        return ResponseEntity.ok(
+                dateService.setClientDate(
+                        date.getDateTime(),
+                        date.getUser().getDepartment().getId(),
+                        date.getNameClient(),
+                        date.getServiceType()
+                )
+        );
     }
 
     @GetMapping("/totalDates/{dateTime}")

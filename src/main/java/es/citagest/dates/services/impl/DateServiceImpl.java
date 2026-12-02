@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import es.citagest.user.entity.ServiceType;
 
 @Service
 public class DateServiceImpl implements DateService {
@@ -133,17 +134,22 @@ public class DateServiceImpl implements DateService {
     }
 
     @Override
-    public List<DateDTO> getAvailableDatesByDepartment(Long departmentId) {
-        LocalDateTime now = LocalDateTime.now();
+    @Transactional(readOnly = true)
+    public List<DateDTO> getAvailableDatesByDepartment(
+            Long departmentId,
+            ServiceType serviceType
+    ) {
+        validateServiceType(departmentId, serviceType);
 
-        List<DateEntity> dates = dateRepository.findAvailableDatesByDepartmentIdFromNow(departmentId, now);
-        List<DateDTO> datesDTO = new ArrayList<>();
-
-        for (DateEntity date : dates) {
-            datesDTO.add(DateMapper.toDTO(date));
-        }
-
-        return datesDTO;
+        return dateRepository
+                .findAvailableByDepartmentAndServiceType(
+                        departmentId,
+                        serviceType,
+                        LocalDateTime.now()
+                )
+                .stream()
+                .map(DateMapper::toDTO)
+                .toList();
     }
 
     @Override
@@ -156,28 +162,37 @@ public class DateServiceImpl implements DateService {
     @Transactional(readOnly = true)
     public List<DateDTO> findByDepartmentIdAndDateTime(
             LocalDateTime dateTimeStart,
-            Long departmentId
+            Long departmentId,
+            ServiceType serviceType
     ) {
+        validateServiceType(departmentId, serviceType);
+
+        if (dateTimeStart == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La fecha es obligatoria"
+            );
+        }
+
         LocalDateTime startOfDay =
                 dateTimeStart.toLocalDate().atStartOfDay();
 
         LocalDateTime startOfNextDay = startOfDay.plusDays(1);
-
         LocalDateTime now = LocalDateTime.now();
 
-        // Si el día ya ha terminado, no hay horarios reservables.
         if (!startOfNextDay.isAfter(now)) {
             return List.of();
         }
 
-        // Para hoy buscamos desde ahora; para días futuros, desde las 00:00.
         LocalDateTime searchStart =
                 startOfDay.isBefore(now) ? now : startOfDay;
 
-        return dateRepository.findByDepartmentIdAndDateTime(
+        return dateRepository
+                .findAvailableByDepartmentAndServiceTypeBetween(
+                        departmentId,
+                        serviceType,
                         searchStart,
-                        startOfNextDay,
-                        departmentId
+                        startOfNextDay
                 )
                 .stream()
                 .map(DateMapper::toDTO)
@@ -189,7 +204,8 @@ public class DateServiceImpl implements DateService {
     public DateDTO setClientDate(
             LocalDateTime dateTime,
             Long departmentId,
-            String nameClient
+            String nameClient,
+            ServiceType serviceType
     ) {
         if (dateTime == null || departmentId == null) {
             throw new ResponseStatusException(
@@ -221,10 +237,13 @@ public class DateServiceImpl implements DateService {
             );
         }
 
+        validateServiceType(departmentId, serviceType);
+
         List<DateEntity> availableDates =
-                dateRepository.findByDepartmentIdAndDateTimeToModify(
-                        dateTime,
-                        departmentId
+                dateRepository.findAvailableByDepartmentAndServiceTypeForUpdate(
+                        departmentId,
+                        serviceType,
+                        dateTime
                 );
 
         if (availableDates.isEmpty()) {
@@ -350,5 +369,37 @@ public class DateServiceImpl implements DateService {
         }
 
         return date;
+    }
+
+    private void validateServiceType(
+            Long departmentId,
+            ServiceType serviceType
+    ) {
+        if (departmentId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El departamento es obligatorio"
+            );
+        }
+
+        boolean requiresServiceType =
+                userRepository
+                        .existsByDepartmentEntityIdAndServiceTypeIsNotNull(
+                                departmentId
+                        );
+
+        if (requiresServiceType && serviceType == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Selecciona Empresas u Otros"
+            );
+        }
+
+        if (!requiresServiceType && serviceType != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Este departamento no utiliza tipos de trámite"
+            );
+        }
     }
 }

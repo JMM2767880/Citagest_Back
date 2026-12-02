@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
+import es.citagest.user.entity.ServiceType;
 
 public interface DateRepository extends JpaRepository<DateEntity, Long> {
     List<DateEntity> findByUserEntityId(Long userId);
@@ -99,4 +100,61 @@ public interface DateRepository extends JpaRepository<DateEntity, Long> {
             List<Long> stateIds
     );
     Optional<DateEntity> findByNameClientAndUserEntityId(String nameClient, Long idUser);
+
+    @Query("""
+    SELECT d
+    FROM DateEntity d
+    WHERE d.userEntity.departmentEntity.id = :departmentId
+      AND (:serviceType IS NULL
+           OR d.userEntity.serviceType = :serviceType)
+      AND d.userEntity.deskEntity.enabled = true
+      AND (d.nameClient IS NULL OR d.nameClient = '')
+      AND d.stateEntity.code NOT IN ('finish', 'discard')
+      AND d.dateTime >= :now
+    ORDER BY d.dateTime ASC, d.id ASC
+    """)
+    List<DateEntity> findAvailableByDepartmentAndServiceType(
+            @Param("departmentId") Long departmentId,
+            @Param("serviceType") ServiceType serviceType,
+            @Param("now") LocalDateTime now
+    );
+
+    @Query("""
+    SELECT d
+    FROM DateEntity d
+    WHERE d.userEntity.departmentEntity.id = :departmentId
+      AND (:serviceType IS NULL
+           OR d.userEntity.serviceType = :serviceType)
+      AND d.userEntity.deskEntity.enabled = true
+      AND (d.nameClient IS NULL OR d.nameClient = '')
+      AND d.stateEntity.code NOT IN ('finish', 'discard')
+      AND d.dateTime >= :start
+      AND d.dateTime < :end
+    ORDER BY d.dateTime ASC, d.id ASC
+    """)
+    List<DateEntity> findAvailableByDepartmentAndServiceTypeBetween(
+            @Param("departmentId") Long departmentId,
+            @Param("serviceType") ServiceType serviceType,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+    SELECT d
+    FROM DateEntity d
+    WHERE d.userEntity.departmentEntity.id = :departmentId
+      AND (:serviceType IS NULL
+           OR d.userEntity.serviceType = :serviceType)
+      AND d.userEntity.deskEntity.enabled = true
+      AND d.dateTime = :dateTime
+      AND (d.nameClient IS NULL OR d.nameClient = '')
+      AND d.stateEntity.code NOT IN ('finish', 'discard')
+    ORDER BY d.id ASC
+    """)
+    List<DateEntity> findAvailableByDepartmentAndServiceTypeForUpdate(
+            @Param("departmentId") Long departmentId,
+            @Param("serviceType") ServiceType serviceType,
+            @Param("dateTime") LocalDateTime dateTime
+    );
 }

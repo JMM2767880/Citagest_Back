@@ -9,4 +9,7 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByUsername(String username);
     List<UserEntity> findByDepartmentEntityIdAndDeskEntityEnabledOrderByDeskEntityNameAsc(Long departmentId, Boolean deskEntity);
+    boolean existsByDepartmentEntityIdAndServiceTypeIsNotNull(
+            Long departmentId
+    );
 }
