@@ -39,6 +39,10 @@ public class DateEntity {
     )
     private String emailClient;
 
+    @Size(max = 20)
+    @Column(name = "phone_client", length = 20)
+    private String phoneClient;
+
     @NotNull
     @Column(
             name = "date_time",
@@ -115,6 +119,14 @@ public class DateEntity {
 
     public LocalDateTime getDateTime() {
         return dateTime;
+    }
+
+    public String getPhoneClient() {
+        return phoneClient;
+    }
+
+    public void setPhoneClient(String phoneClient) {
+        this.phoneClient = phoneClient;
     }
 
     public void setDateTime(LocalDateTime dateTime) {

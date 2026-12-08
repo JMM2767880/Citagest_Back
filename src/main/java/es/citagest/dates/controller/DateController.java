@@ -147,6 +147,7 @@ public class DateController {
                         date.getDateTime(),
                         date.getUser().getDepartment().getId(),
                         date.getNameClient(),
+                        date.getPhoneClient(),
                         date.getServiceType()
                 )
         );

@@ -19,6 +19,9 @@ public class DateDTO {
     @Email
     private String emailClient;
 
+    @Size(max = 40)
+    private String phoneClient;
+
     @NotNull
     private LocalDateTime dateTime;
 
@@ -80,6 +83,14 @@ public class DateDTO {
 
     public LocalDateTime getDateTime() {
         return dateTime;
+    }
+
+    public String getPhoneClient() {
+        return phoneClient;
+    }
+
+    public void setPhoneClient(String phoneClient) {
+        this.phoneClient = phoneClient;
     }
 
     public void setDateTime(LocalDateTime dateTime) {

@@ -11,6 +11,7 @@ import es.citagest.catalog.desk.mapper.DeskMapper;
 import es.citagest.catalog.desk.repository.DeskRepository;
 import es.citagest.catalog.desk.services.DeskService;
 import es.citagest.turn.repository.TurnRepository;
+import es.citagest.turn.dto.TurnDTO;
 import es.citagest.turn.service.TurnService;
 import es.citagest.user.entity.UserEntity;
 import es.citagest.user.repository.UserRepository;
@@ -51,7 +52,12 @@ public class DeskServiceImpl implements DeskService {
             List<TurnsDeskDTO> turnsDeskDTOS = new ArrayList<>();
             deskDepartmentDTO.setDepartmentDTO(department);
             for(UserEntity userEntity: userEntities){
-                turnsDeskDTOS.add(new TurnsDeskDTO(DeskMapper.toDTO(userEntity.getDeskEntity()), turnService.getTurnsTodayByUserEmptyClient(userEntity.getId())));
+                List<TurnDTO> publicTurns = turnService.getTurnsTodayByUserEmptyClient(userEntity.getId());
+                // La pantalla pública no necesita el teléfono de contacto.
+                for (TurnDTO turn : publicTurns) {
+                    if (turn.getDate() != null) turn.getDate().setPhoneClient(null);
+                }
+                turnsDeskDTOS.add(new TurnsDeskDTO(DeskMapper.toDTO(userEntity.getDeskEntity()), publicTurns));
             }
 
             if (turnsDeskDTOS.size() != 0){

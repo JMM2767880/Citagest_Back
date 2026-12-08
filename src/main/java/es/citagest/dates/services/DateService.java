@@ -27,6 +27,7 @@ public interface DateService {
             LocalDateTime dateTime,
             Long departmentId,
             String nameClient,
+            String phoneClient,
             ServiceType serviceType
     );
     List<DatesPerDayDTO> countTotalDatesGroupedByDay(LocalDateTime dateTime, Long userId);

@@ -50,6 +50,8 @@ public class DateServiceImpl implements DateService {
             entity.setId(dateDTO.getId());
             entity.setNameClient(dateDTO.getNameClient());
             entity.setEmailClient(dateDTO.getEmailClient());
+            entity.setPhoneClient(dateDTO.getNameClient() == null || dateDTO.getNameClient().isBlank()
+                    ? null : normalizePhone(dateDTO.getPhoneClient(), false));
             entity.setDateTime(dateDTO.getDateTime());
 
             if (dateDTO.getState() == null || dateDTO.getState().getId() == null) {
@@ -205,6 +207,7 @@ public class DateServiceImpl implements DateService {
             LocalDateTime dateTime,
             Long departmentId,
             String nameClient,
+            String phoneClient,
             ServiceType serviceType
     ) {
         if (dateTime == null || departmentId == null) {
@@ -229,6 +232,8 @@ public class DateServiceImpl implements DateService {
                     "El nombre no puede superar los 50 caracteres"
             );
         }
+
+        String normalizedPhone = normalizePhone(phoneClient, true);
 
         if (!dateTime.isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(
@@ -256,6 +261,7 @@ public class DateServiceImpl implements DateService {
         DateEntity date = availableDates.get(0);
 
         date.setNameClient(normalizedName);
+        date.setPhoneClient(normalizedPhone);
         date.setDateCode("T-" + String.format("%04d", date.getId()));
 
         DateEntity savedDate = dateRepository.save(date);
@@ -313,6 +319,7 @@ public class DateServiceImpl implements DateService {
         }
 
         date.setNameClient(nameClient.strip());
+        date.setPhoneClient(normalizePhone(dateDTO.getPhoneClient(), false));
 
         return DateMapper.toDTO(dateRepository.save(date));
     }
@@ -330,6 +337,7 @@ public class DateServiceImpl implements DateService {
         DateEntity date = getOwnedDate(dateDTO.getId(), sessionUserId);
 
         date.setNameClient("");
+        date.setPhoneClient(null);
 
         return DateMapper.toDTO(dateRepository.save(date));
     }
@@ -369,6 +377,37 @@ public class DateServiceImpl implements DateService {
         }
 
         return date;
+    }
+
+    private String normalizePhone(String phoneClient, boolean required) {
+        if (phoneClient == null || phoneClient.isBlank()) {
+            if (!required) return null;
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El teléfono del cliente es obligatorio");
+        }
+
+        if (phoneClient.length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El teléfono no puede superar los 40 caracteres");
+        }
+
+        StringBuilder digits = new StringBuilder();
+        for (char character : phoneClient.toCharArray()) {
+            if (character >= '\u0660' && character <= '\u0669') {
+                digits.append((char) ('0' + character - '\u0660'));
+            } else if (character >= '\u06F0' && character <= '\u06F9') {
+                digits.append((char) ('0' + character - '\u06F0'));
+            } else {
+                digits.append(character);
+            }
+        }
+
+        String normalized = digits.toString().replaceAll("[ ().\\-\\u00A0\\u202F]", "");
+        if (!normalized.matches("\\+?[0-9]{7,15}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El teléfono debe contener entre 7 y 15 dígitos, con prefijo + opcional");
+        }
+        return normalized;
     }
 
     private void validateServiceType(
